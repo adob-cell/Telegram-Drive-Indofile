@@ -1,0 +1,6 @@
+{
+  "expires": "2027-03-05",
+  "reviewed": "2026-12-05",
+  "advisories": {},
+  "policy": "The 2026-12-05 review cleared GHSA-6jcc-5g8w-32mx with i18next 26.3.4. No exceptions remain. New advisories fail. Require a written rationale for each exception and explicit review before extending the expiry."
+}

@@ -1,0 +1,13 @@
+{
+  "expires": "2027-03-05",
+  "reviewed": "2026-12-05",
+  "advisories": {
+    "RUSTSEC-2024-0429": "Transitive GTK VariantStrIter path is not used; requires an upstream Tauri-compatible GTK upgrade.",
+    "RUSTSEC-2026-0258": "Actix local servers do not expose an upstream HTTP/2 service; requires an Actix-compatible h2 migration.",
+    "RUSTSEC-2026-0253": "The transitive dav-server cache uses non-panicking key types; a major dependency migration is tracked separately."
+  },
+  "yankedCrates": {
+    "glass_pumpkin@1.10.0": "Transitive grammers dependency requiring a separate Telegram protocol compatibility migration."
+  },
+  "policy": "The 2026-12-05 review cleared both quick-xml advisories and five yanked versions. GTK, Actix and DAV constraints still block three fixes. Keep glass_pumpkin pinned pending Telegram sign-in and 2FA review. New RustSec advisories fail cargo-deny. Remove resolved entries and do not extend the expiry without explicit review."
+}

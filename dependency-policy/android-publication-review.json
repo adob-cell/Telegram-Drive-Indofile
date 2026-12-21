@@ -1,0 +1,30 @@
+{
+  "policy": "Android project, source, build and signing files stay private. Only compiled binaries may be published as separate Android release assets. The owner reviewed the historical paths on 2026-12-06. Only the exact shared application and documentation paths listed below are permitted. Private implementations remain forbidden inside shared files. Any future classification requires explicit owner review.",
+  "reviewed": "2026-12-06",
+  "permitted_shared_files": [
+    "Docs/ANDROID_SIDELOAD_RELEASE.md",
+    "Docs/assets/android-folders.webp",
+    "Docs/assets/android-settings.webp",
+    "Docs/assets/android-transfers.webp",
+    "app/src-tauri/capabilities/mobile.json",
+    "app/src-tauri/src/android_security.rs",
+    "app/src/components/mobile/ActionPopover.tsx",
+    "app/src/components/mobile/BottomNavBar.tsx",
+    "app/src/components/mobile/MobileDashboard.tsx",
+    "app/src/components/mobile/MobileMediaPlayer.tsx",
+    "app/src/components/mobile/MobileSupporterCard.tsx",
+    "app/src/components/mobile/RenameFolderSheet.tsx",
+    "app/src/components/mobile/TouchFileList.tsx",
+    "app/src/services/androidReauthentication.ts",
+    "app/src/services/androidTransferPolicy.ts",
+    "dependency-policy/android-publication-review.json",
+    "screenshots/AndroidDarkModeFolderView.png",
+    "screenshots/AndroidFolderList.png",
+    "screenshots/AndroidHomeScreenWithIcon.png",
+    "screenshots/AndroidSettingsPage.png",
+    "screenshots/AndroidTelegram-DriveSplash.png",
+    "screenshots/AndroidTransferQue.png",
+    "scripts/check-android-publication.cjs"
+  ],
+  "pending_owner_review": []
+}
