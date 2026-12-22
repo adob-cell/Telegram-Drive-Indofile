@@ -99,6 +99,8 @@ webpki-roots = "0.26"
 ed25519-dalek = "3.0"
 
 [target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
+# Indofile Cloud: per-PC hardware id for the member licence lock
+machine-uid = "0.5"
 dav-server = { version = "0.11", features = ["actix-compat"] }
 keyring = { version = "3.6", default-features = false, features = ["apple-native", "windows-native", "linux-native-sync-persistent", "crypto-rust"] }
 tauri-plugin-notification = "2"

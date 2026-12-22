@@ -18,6 +18,7 @@ import { triggerHaptic } from '../services/feedback';
 import { isTransientNetworkError, restoreUploadQueue, serializeUploadQueue } from '../services/transferQueuePolicy';
 import { announceSupporterValueMoment } from '../services/supporterVisibility';
 import { userFacingError } from '../services/userFacingError';
+import { authorizeUpload } from '../services/uploadPermit';
 import { invalidateFolderFileQueries } from '../services/fileListRefresh';
 import { effectiveVideoUploadMode } from '../services/videoUploadMode';
 import {
@@ -362,7 +363,17 @@ export function useFileUpload(
         }
     }, [uploadQueue, settings.maxConcurrentUploads, androidNetworkAvailable, initialized, store, ownerId]);
 
-    const enqueueUploadItems = async (items: QueueItem[]) => {
+    /** Indofile Cloud: members upload only with an Admin-approved permit; admins pass straight through. */
+    const enqueueUploadItems = async (requested: QueueItem[]) => {
+        if (requested.length === 0) return;
+        if (!isCurrent() || requested.some(item => !ownsItem(item))) throw new Error("ACCOUNT_CHANGED");
+        const authorized = authorizeUpload(requested);
+        if (!authorized) return;
+        await enqueueUploadItemsInner(authorized.items);
+        authorized.onQueued();
+    };
+
+    const enqueueUploadItemsInner = async (items: QueueItem[]) => {
         if (items.length === 0) return;
         if (!isCurrent() || items.some(item => !ownsItem(item))) throw new Error("ACCOUNT_CHANGED");
         if (isAndroidPlatform) {

@@ -17,6 +17,7 @@ import { triggerHaptic } from '../services/feedback';
 import { isTransientNetworkError, restoreDownloadQueue, serializeDownloadQueue } from '../services/transferQueuePolicy';
 import { announceSupporterValueMoment } from '../services/supporterVisibility';
 import { userFacingError } from '../services/userFacingError';
+import { hasReservation, notifyQuotaDenied, quotaApplies, refundDownloads, reserveDownloads, settleDownloads } from '../services/downloadQuota';
 import { evaluateAndroidTransferPolicy, type AndroidTransferEnvironment, type AndroidTransferGate } from '../services/androidTransferPolicy';
 import {
     clearTerminalTransfers,
@@ -332,7 +333,26 @@ export function useFileDownload(
         }
     }, [downloadQueue, settings.maxConcurrentDownloads, androidNetworkAvailable, initialized, store, ownerId]);
 
-    const enqueueDownloadItems = async (items: DownloadItem[]) => {
+    /** Indofile Cloud: charge the weekly quota first; the transfer engine only sees items the server allowed. */
+    const enqueueDownloadItems = async (requested: DownloadItem[]): Promise<boolean> => {
+        if (requested.length === 0) return false;
+        if (!isCurrent() || requested.some(item => !ownsItem(item))) throw new Error("ACCOUNT_CHANGED");
+        try {
+            await reserveDownloads(requested.map(item => ({ id: item.id, filename: item.filename, sizeBytes: item.totalBytes ?? 0 })));
+        } catch (error) {
+            notifyQuotaDenied(error);
+            return false;
+        }
+        try {
+            await enqueueDownloadItemsInner(requested);
+            return true;
+        } catch (error) {
+            await refundDownloads(requested.map(item => item.id), 'gagal masuk antrean');
+            throw error;
+        }
+    };
+
+    const enqueueDownloadItemsInner = async (items: DownloadItem[]) => {
         if (items.length === 0) return;
         if (!isCurrent() || items.some(item => !ownsItem(item))) throw new Error("ACCOUNT_CHANGED");
         if (isAndroidPlatform) {
@@ -685,9 +705,9 @@ export function useFileDownload(
                 filename: sanitizeFilename(file.name),
                 folderId: file.folder_id === undefined ? folderId : file.folder_id,
                 status: 'pending' as const,
+                totalBytes: file.size,
             }));
-            await enqueueDownloadItems(newItems);
-            toast.info(i18n.t('transfer_copy.downloading_to_downloads',{count:files.length}));
+            if (await enqueueDownloadItems(newItems)) toast.info(i18n.t('transfer_copy.downloading_to_downloads',{count:files.length}));
             return;
         }
 
@@ -706,6 +726,7 @@ export function useFileDownload(
                     filename: sanitizedName,
                     folderId: file.folder_id === undefined ? folderId : file.folder_id,
                     status: 'pending' as const,
+                    totalBytes: file.size,
                     collisionPolicy,
                     savePath: dir.endsWith(separator) ? `${dir}${sanitizedName}` : `${dir}${separator}${sanitizedName}`
                 };
@@ -723,8 +744,7 @@ export function useFileDownload(
                 });
             }
             batch.passphrase = undefined;
-            await enqueueDownloadItems(prepared);
-            toast.info(i18n.t('transfer_copy.queued_downloads',{count:prepared.length}));
+            if (await enqueueDownloadItems(prepared)) toast.info(i18n.t('transfer_copy.queued_downloads',{count:prepared.length}));
         };
 
         const totalSize = files.reduce((sum, file) => sum + (file.size || 0), 0);
@@ -855,6 +875,12 @@ export function useFileDownload(
     const retryItem = async (id: string) => {
         if (!isCurrent()) return;
         if (cancelledRef.current.has(id)) return;
+        const retryTarget = downloadQueue.find(candidate => ownsItem(candidate) && candidate.id === id);
+        if (retryTarget && quotaApplies() && !hasReservation(id)) {
+            try {
+                await reserveDownloads([{ id, filename: retryTarget.filename, sizeBytes: retryTarget.totalBytes ?? 0 }]);
+            } catch (error) { notifyQuotaDenied(error); return; }
+        }
         if (!isAndroidPlatform) {
             const item = downloadQueue.find(candidate => ownsItem(candidate) && candidate.id === id);
             if (!item) return;
@@ -899,6 +925,25 @@ export function useFileDownload(
             : item));
     };
 
+
+    // Indofile Cloud quota bookkeeping: refund failed/cancelled downloads, settle finished ones, and
+    // charge any resumed/retried item that is running without a reservation (cancel it if the server refuses).
+    const quotaBusyRef = useRef(new Set<string>());
+    useEffect(() => {
+        if (!quotaApplies()) return;
+        const mine = downloadQueue.filter(item => item.ownerId === ownerId);
+        const ended = mine.filter(item => (item.status === 'error' || item.status === 'cancelled') && hasReservation(item.id));
+        if (ended.length > 0) void refundDownloads(ended.map(item => item.id), 'download gagal/dibatalkan');
+        settleDownloads(mine.filter(item => item.status === 'success').map(item => item.id));
+        const running = ['pending', 'downloading', 'waiting_for_network', 'cooldown'];
+        for (const item of mine) {
+            if (!running.includes(item.status) || hasReservation(item.id) || quotaBusyRef.current.has(item.id)) continue;
+            quotaBusyRef.current.add(item.id);
+            void reserveDownloads([{ id: item.id, filename: item.filename, sizeBytes: item.totalBytes ?? 0 }])
+                .catch(error => { notifyQuotaDenied(error); cancelItem(item.id); })
+                .finally(() => { quotaBusyRef.current.delete(item.id); });
+        }
+    }, [downloadQueue]);  // eslint-disable-line react-hooks/exhaustive-deps
 
     return {
         downloadQueue: downloadQueue.filter(item => Boolean(ownerId) && item.ownerId === ownerId),

@@ -12,9 +12,8 @@ interface SupporterVisibilityStatus {
   checkout_pending?: boolean;
 }
 
-export function shouldShowSponsorContent(status: SupporterVisibilityStatus): boolean {
-  // Indofile Cloud: sponsor content is permanently disabled.
-  void status;
+// Indofile Cloud is a members-only product: no sponsor ads and no supporter offers.
+export function shouldShowSponsorContent(_status: SupporterVisibilityStatus): boolean {
   return false;
 }
 
@@ -28,9 +27,7 @@ export function sponsorAdCooldownRemaining(
   return Math.max(0, SPONSOR_AD_INTERVAL_MS - elapsed);
 }
 
-export function shouldOfferNewSupporterPurchase(status: SupporterVisibilityStatus): boolean {
-  // Indofile Cloud: supporter purchase prompts are permanently disabled.
-  void status;
+export function shouldOfferNewSupporterPurchase(_status: SupporterVisibilityStatus): boolean {
   return false;
 }
 

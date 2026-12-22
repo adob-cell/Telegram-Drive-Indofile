@@ -60,7 +60,7 @@ function AuthThemeToggle() {
         </button>
     );
 }
-export function AuthWizard({ onLogin }: { onLogin: () => void }) {
+export function AuthWizard({ onLogin, prefilled }: { onLogin: () => void; prefilled?: { apiId: string; apiHash: string } | null }) {
     const { t } = useTranslation();
     const { reducedMotion, transition } = useMotionPolicy();
     const profiles = useContext(AccountScope);
@@ -213,22 +213,19 @@ export function AuthWizard({ onLogin }: { onLogin: () => void }) {
         initStore();
     }, []);
 
-    // Indofile Cloud: API ID/Hash come from the server after the portal login.
-    const portalConfig = usePortal().session?.serverConfig;
-    const presetId = portalConfig?.api_id ? String(portalConfig.api_id).trim() : '';
-    const presetHash = portalConfig?.api_hash ? String(portalConfig.api_hash).trim() : '';
-    const presetApplied = useRef(false);
+    // Indofile Cloud: the server supplies the Telegram app credentials, so members never see this step.
+    const prefillStarted = useRef(false);
     useEffect(() => {
-        if (!presetId || !presetHash || presetApplied.current || step !== 'setup') return;
-        if (apiId !== presetId || apiHash !== presetHash) {
-            setApiId(presetId);
-            setApiHash(presetHash);
-            return;
-        }
-        presetApplied.current = true;
-        void handleSetupSubmit({ preventDefault() {} } as React.FormEvent);
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [presetId, presetHash, apiId, apiHash, step]);
+        if (!prefilled) return;
+        setApiId(prefilled.apiId);
+        setApiHash(prefilled.apiHash);
+    }, [prefilled]);
+    useEffect(() => {
+        if (!prefilled || prefillStarted.current || step !== "setup") return;
+        if (apiId !== prefilled.apiId || apiHash !== prefilled.apiHash) return;
+        prefillStarted.current = true;
+        void handleSetupSubmit();
+    });
 
     const saveCredentials = async () => {
         await invoke('cmd_store_api_hash', { apiHash });
@@ -239,8 +236,8 @@ export function AuthWizard({ onLogin }: { onLogin: () => void }) {
         await store.save();
     };
 
-    const handleSetupSubmit = async (e: React.FormEvent) => {
-        e.preventDefault();
+    const handleSetupSubmit = async (e?: React.FormEvent) => {
+        e?.preventDefault();
 
         if (apiId.includes(' ') || apiHash.includes(' ')) {
             setError(t('auth_copy.no_spaces'));
