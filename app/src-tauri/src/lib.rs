@@ -122,6 +122,7 @@ mod server_lifecycle;
 pub mod share_routes;
 #[cfg(not(any(target_os = "android", target_os = "ios")))]
 mod sponsor_link_bridge;
+mod indofile_member;
 pub mod sync_engine;
 pub mod transcode;
 pub(crate) mod upload_publication;
@@ -884,7 +885,7 @@ fn cmd_get_system_diagnostics(app: tauri::AppHandle) -> Result<String, String> {
         let pretty = serde_json::to_string_pretty(&parsed)
             .map_err(|error| format!("Unable to format Android diagnostics: {error}"))?;
         return Ok(format!(
-            "=== Telegram Drive Diagnostics ===\n{pretty}\n=================================="
+            "=== Indofile Cloud Diagnostics ===\n{pretty}\n=================================="
         ));
     }
 
@@ -892,7 +893,7 @@ fn cmd_get_system_diagnostics(app: tauri::AppHandle) -> Result<String, String> {
     {
         let mut lines: Vec<String> = Vec::new();
 
-        lines.push("=== Telegram Drive Diagnostics ===".into());
+        lines.push("=== Indofile Cloud Diagnostics ===".into());
         lines.push(format!("Package: {}", env!("CARGO_PKG_NAME")));
         lines.push(format!("Version: {}", env!("CARGO_PKG_VERSION")));
 
@@ -1444,6 +1445,8 @@ pub fn run() {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
+            indofile_member::get_machine_hwid,
+            indofile_member::cmd_indofile_api,
             file_inventory::cmd_touch_file_inventory,
             workspace::storage::cmd_storage_read,
             workspace::storage::cmd_storage_limits,

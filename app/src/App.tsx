@@ -43,6 +43,9 @@ import { ensureLanguageResource } from "./i18n";
 import { publishNativeLanguage } from "./services/nativeLanguage";
 import { useSupporter } from "./context/SupporterContext";
 import { shouldShowSponsorContent } from "./services/supporterVisibility";
+import { MemberProvider, useMember } from "./context/MemberContext";
+import { MemberGate } from "./components/IndofileAuth";
+import { MemberPortalLauncher } from "./components/shared/MemberPortal";
 
 type AuthStatus = "loading" | "authenticated" | "unauthenticated" | "sponsor-check" | "ad-gateway";
 
@@ -72,6 +75,7 @@ function AppContent() {
   useTvSpatialNavigation(isTelevision);
   const { settings, isLoaded, persistenceStatus, retryPersistence } = useSettings();
   const { status: supporterStatus } = useSupporter();
+  const { telegram: memberTelegram } = useMember();
   const { i18n, t } = useTranslation();
 
   // Handle active language and RTL direction changes
@@ -298,13 +302,14 @@ function AppContent() {
             <AccountScope.Provider value={profiles}>
               <DesktopDashboard onLogout={() => setAuthStatus("unauthenticated")} />
             </AccountScope.Provider>
+            <MemberPortalLauncher />
           </ErrorBoundary>
         </Suspense>
       )}
       {authStatus === "unauthenticated" && (
         <Suspense fallback={<div className="h-screen bg-telegram-bg" />}>
           <AccountScope.Provider value={profiles}>
-            <AuthWizard onLogin={() => setAuthStatus("sponsor-check")} />
+            <AuthWizard onLogin={() => setAuthStatus("sponsor-check")} prefilled={memberTelegram} />
           </AccountScope.Provider>
         </Suspense>
       )}
@@ -335,7 +340,11 @@ function App() {
           <DesignGallery />
         </Suspense>
       ) : (
-        <AppContent />
+        <MemberProvider>
+          <MemberGate>
+            <AppContent />
+          </MemberGate>
+        </MemberProvider>
       )}
     </AppProviders>
   );

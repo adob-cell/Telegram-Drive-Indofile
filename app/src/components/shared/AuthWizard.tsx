@@ -59,7 +59,7 @@ function AuthThemeToggle() {
         </button>
     );
 }
-export function AuthWizard({ onLogin }: { onLogin: () => void }) {
+export function AuthWizard({ onLogin, prefilled }: { onLogin: () => void; prefilled?: { apiId: string; apiHash: string } | null }) {
     const { t } = useTranslation();
     const { reducedMotion, transition } = useMotionPolicy();
     const profiles = useContext(AccountScope);
@@ -212,6 +212,20 @@ export function AuthWizard({ onLogin }: { onLogin: () => void }) {
         initStore();
     }, []);
 
+    // Indofile Cloud: the server supplies the Telegram app credentials, so members never see this step.
+    const prefillStarted = useRef(false);
+    useEffect(() => {
+        if (!prefilled) return;
+        setApiId(prefilled.apiId);
+        setApiHash(prefilled.apiHash);
+    }, [prefilled]);
+    useEffect(() => {
+        if (!prefilled || prefillStarted.current || step !== "setup") return;
+        if (apiId !== prefilled.apiId || apiHash !== prefilled.apiHash) return;
+        prefillStarted.current = true;
+        void handleSetupSubmit();
+    });
+
     const saveCredentials = async () => {
         await invoke('cmd_store_api_hash', { apiHash });
         if (!usesLegacyStore(profiles)) return;
@@ -221,8 +235,8 @@ export function AuthWizard({ onLogin }: { onLogin: () => void }) {
         await store.save();
     };
 
-    const handleSetupSubmit = async (e: React.FormEvent) => {
-        e.preventDefault();
+    const handleSetupSubmit = async (e?: React.FormEvent) => {
+        e?.preventDefault();
 
         if (apiId.includes(' ') || apiHash.includes(' ')) {
             setError(t('auth_copy.no_spaces'));
