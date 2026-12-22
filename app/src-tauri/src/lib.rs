@@ -17,6 +17,7 @@ pub(crate) mod desktop_video_upload;
 pub mod installation;
 pub mod linux_startup;
 pub mod models;
+pub mod portal;
 #[cfg(feature = "native-e2e")]
 #[doc(hidden)]
 pub mod native_e2e;

@@ -6,10 +6,11 @@ import { lazy, Suspense, useContext, useState, useEffect, useRef } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { motion } from "framer-motion";
 import { useMotionPolicy } from "../../context/MotionContext";
-import { ShieldCheck, Sun, Moon, ExternalLink, X, Heart } from "lucide-react";
+import { ShieldCheck, Sun, Moon, ExternalLink, X } from "lucide-react";
 import { load } from '@tauri-apps/plugin-store';
 import { useTheme } from '../../context/ThemeContext';
 import { open } from '@tauri-apps/plugin-shell';
+import { usePortal } from '../../indofile/PortalContext';
 import {
     AuthCodeStep,
     AuthMethodStep,
@@ -619,13 +620,6 @@ export function AuthWizard({ onLogin, prefilled }: { onLogin: () => void; prefil
                 <div className="mt-6 border-t border-app-border-subtle pt-3 text-center">
                     <button type="button" className="quiet-control auth-secondary-action mx-auto px-2" onClick={() => setShowRecovery(true)}>{t('common.offline_files')}</button>
                     {showRecovery && <Suspense fallback={null}><OfflineFileRecovery onClose={() => setShowRecovery(false)} /></Suspense>}
-                    <button
-                        onClick={() => setShowDonate(true)}
-                        className="quiet-control auth-secondary-action mx-auto px-2"
-                    >
-                        <Heart className="w-3.5 h-3.5 text-red-500/80" />
-                        {i18n.t("auth.donate")}
-                    </button>
                 </div>
             </motion.div>
 

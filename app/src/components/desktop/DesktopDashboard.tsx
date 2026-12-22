@@ -33,6 +33,7 @@ import { FileExplorer, type SortDirection, type SortField } from './dashboard/Fi
 import { ExternalDropBlocker } from './dashboard/ExternalDropBlocker';
 import type { SettingsTab } from './dashboard/SettingsModal';
 import { DesktopAdBanner } from './dashboard/DesktopAdBanner';
+import { IndofileShell } from '../../indofile/IndofileShell';
 import { LazyFeatureBoundary } from '../shared/LazyFeatureBoundary';
 import { SyncDashboard } from './sync/SyncDashboard';
 import { Files } from 'lucide-react';
@@ -1274,6 +1275,8 @@ export function Dashboard({ onLogout }: { onLogout: () => void }) {
                     onOpenSupporter={() => { setSupporterOfferTrigger(null); setSettingsInitialTab('license'); setFocusSupporter(true); setShowSettings(true); }}
                 /></LazyFeatureBoundary>
             )}
+
+            <IndofileShell accountId={accountId ?? null} />
 
             <DesktopAdBanner
                 suppressed={

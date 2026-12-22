@@ -35,6 +35,8 @@ jobs:
 
       - name: Build Windows Installer (.exe)
         working-directory: app
+        env:
+          VITE_INDOFILE_PORTAL_URL: ${{ vars.VITE_INDOFILE_PORTAL_URL }}
         run: npm run tauri build -- --bundles nsis
 
       - name: Upload Windows Installer

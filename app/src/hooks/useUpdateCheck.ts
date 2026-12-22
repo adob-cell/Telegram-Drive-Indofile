@@ -26,6 +26,8 @@ interface UpdateInstallResult {
     error: string | null;
 }
 
+const INDOFILE_UPDATES_DISABLED = true;
+
 export function useUpdateCheck() {
     const [state, setState] = useState<UpdateState>({
         checking: false,
@@ -47,6 +49,8 @@ export function useUpdateCheck() {
     const automaticChecks = isLoaded && settings.autoUpdate !== false;
 
     const checkForUpdates = useCallback((): Promise<UpdateCheckResult> => {
+        // Indofile Cloud ships through its own installer; never poll the upstream updater.
+        if (INDOFILE_UPDATES_DISABLED) return Promise.resolve({ version: null, error: null });
         if (checkPromise.current) return checkPromise.current;
         if (installPromise.current) return Promise.resolve({ version: currentVersion.current, error: null });
 
