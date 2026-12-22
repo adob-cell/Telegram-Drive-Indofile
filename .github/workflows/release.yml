@@ -36,8 +36,7 @@ jobs:
       - name: Build Windows Installer (.exe)
         working-directory: app
         env:
-          # Settings > Secrets and variables > Actions > Variables > INDOFILE_PORTAL_URL
-          VITE_INDOFILE_PORTAL_URL: ${{ vars.INDOFILE_PORTAL_URL }}
+          VITE_INDOFILE_PORTAL_URL: ${{ vars.VITE_INDOFILE_PORTAL_URL }}
         run: npm run tauri build -- --bundles nsis
 
       - name: Upload Windows Installer
