@@ -107,6 +107,41 @@ export async function pickLocalFile(): Promise<PickedFile | null> {
 
 export interface UploadOutcome { messageId: string; partsInfo: string }
 
+interface TelegramFolderSummary { id: number; name: string }
+
+/**
+ * Refresh the native Telegram dialog snapshot before publishing. The portal's
+ * Google Sheet is configuration, not an authority for Telegram peer IDs. The
+ * Rust command returns the IDs Grammers actually uses and warms its peer cache.
+ */
+async function resolveActiveTelegramFolder(
+  accountId: string | null,
+  configuredChannelId: string | number,
+): Promise<number> {
+  const requestedId = toChannelId(configuredChannelId);
+  if (requestedId === null) throw new Error('ID channel dari server tidak valid. Periksa kolom Channel_ID di Settings/Categories.');
+
+  let folders: TelegramFolderSummary[];
+  try {
+    folders = await invoke<TelegramFolderSummary[]>('cmd_scan_folders', {
+      ownerId: accountId ?? undefined,
+    });
+  } catch (error) {
+    throw new Error(`Tidak dapat membaca channel Telegram aktif. Pastikan akun Telegram tersambung, lalu coba lagi. Detail: ${String(error)}`);
+  }
+
+  const match = (folders ?? []).find(folder => Number(folder.id) === requestedId);
+  if (!match) {
+    const available = (folders ?? []).map(folder => `${folder.name} (${folder.id})`).slice(0, 12);
+    throw new Error(
+      `Channel ID ${requestedId} dari server tidak ditemukan pada akun Telegram yang sedang aktif. ` +
+      (available.length ? `Channel terdeteksi: ${available.join(', ')}.` : 'Belum ada channel penyimpanan [TD] yang terdeteksi.') +
+      ' Periksa apakah akun ini sudah bergabung dan memiliki akses tulis ke channel tujuan, lalu samakan Channel_ID di Google Sheets.'
+    );
+  }
+  return Number(match.id);
+}
+
 /** Uploads a local file to a category channel; files above ~1.9 GB are split natively. */
 export async function uploadToChannel(opts: {
   accountId: string | null;
@@ -115,17 +150,28 @@ export async function uploadToChannel(opts: {
   sizeGb: number;
   transferId: string;
 }): Promise<UploadOutcome> {
-  const folderId = toChannelId(opts.channelId);
-  if (folderId === null) throw new Error('ID channel kategori ini belum diisi di server.');
-  const reply = await invoke<string>('cmd_upload_file', {
-    ownerId: opts.accountId ?? undefined,
-    path: opts.path,
-    folderId,
-    transferId: opts.transferId,
-    protectionMode: 'standard',
-    videoUploadMode: 'file',
-  });
-  const messageId = String(reply).trim().match(/\d+/)?.[0] ?? '';
+  const folderId = await resolveActiveTelegramFolder(opts.accountId, opts.channelId);
+  let reply: string;
+  try {
+    reply = await invoke<string>('cmd_upload_file', {
+      ownerId: opts.accountId ?? undefined,
+      path: opts.path,
+      folderId,
+      transferId: opts.transferId,
+      protectionMode: 'standard',
+      videoUploadMode: 'file',
+    });
+  } catch (error) {
+    const detail = String(error);
+    if (/ChatWriteForbidden|CHAT_WRITE_FORBIDDEN|not enough rights|write forbidden/i.test(detail)) {
+      throw new Error('Telegram menolak izin upload ke channel tujuan. Akun Telegram yang sedang aktif harus menjadi admin atau memiliki izin posting pada channel penyimpanan bersama. Upload ke Saved Messages tidak dapat menggantikan channel bersama karena member lain tidak akan bisa mengunduh file tersebut.');
+    }
+    if (/Folder\/Chat .* not found/i.test(detail)) {
+      throw new Error(`Channel Telegram ${folderId} tidak ditemukan pada sesi aktif. Segarkan koneksi Telegram dan pastikan akun sudah bergabung ke channel penyimpanan.`);
+    }
+    throw error;
+  }
+  const messageId = String(reply).trim();
   if (!messageId) throw new Error('Upload selesai tetapi ID pesan tidak terbaca.');
   const parts = Math.ceil((opts.sizeGb * BYTES_PER_GB) / 1_900_000_000);
   return { messageId, partsInfo: parts > 1 ? `${parts} parts (Auto-Merge Utuh)` : 'Single File' };
