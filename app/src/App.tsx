@@ -43,6 +43,8 @@ import { ensureLanguageResource } from "./i18n";
 import { publishNativeLanguage } from "./services/nativeLanguage";
 import { useSupporter } from "./context/SupporterContext";
 import { shouldShowSponsorContent } from "./services/supporterVisibility";
+import { PortalProvider } from "./indofile/PortalContext";
+import { PortalGate } from "./indofile/PortalGate";
 
 type AuthStatus = "loading" | "authenticated" | "unauthenticated" | "sponsor-check" | "ad-gateway";
 
@@ -335,7 +337,11 @@ function App() {
           <DesignGallery />
         </Suspense>
       ) : (
-        <AppContent />
+        <PortalProvider>
+          <PortalGate>
+            <AppContent />
+          </PortalGate>
+        </PortalProvider>
       )}
     </AppProviders>
   );

@@ -12,9 +12,9 @@
       "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDUwN0I3MDBFMzQ5Nzk2M0MKUldROGxwYzBEbkI3VUwwOE13MURPOUtGWWVNTGNkaFZ3WEg0MHFoR0JMSlVjNXBwYksxWEhNMkoK"
     }
   },
-  "productName": "Telegram Drive",
+  "productName": "Indofile Cloud",
   "version": "4.6.0",
-  "identifier": "com.cameronamer.telegramdrive",
+  "identifier": "com.adobcell.indofilecloud",
   "build": {
     "beforeDevCommand": "npm run dev",
     "devUrl": "http://localhost:1420",
@@ -24,7 +24,7 @@
   "app": {
     "windows": [
       {
-        "title": "Indofile cloud",
+        "title": "Indofile Cloud",
         "width": 1200,
         "height": 800,
         "minWidth": 1000,
@@ -52,7 +52,7 @@
   "bundle": {
     "active": true,
     "targets": "all",
-    "createUpdaterArtifacts": true,
+    "createUpdaterArtifacts": false,
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",

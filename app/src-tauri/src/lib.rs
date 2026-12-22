@@ -17,6 +17,7 @@ pub(crate) mod desktop_video_upload;
 pub mod installation;
 pub mod linux_startup;
 pub mod models;
+pub mod portal;
 #[cfg(feature = "native-e2e")]
 #[doc(hidden)]
 pub mod native_e2e;
@@ -1444,6 +1445,9 @@ pub fn run() {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
+            portal::get_machine_hwid,
+            portal::portal_request,
+            portal::portal_file_size,
             file_inventory::cmd_touch_file_inventory,
             workspace::storage::cmd_storage_read,
             workspace::storage::cmd_storage_limits,

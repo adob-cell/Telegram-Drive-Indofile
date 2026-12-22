@@ -13,7 +13,9 @@ interface SupporterVisibilityStatus {
 }
 
 export function shouldShowSponsorContent(status: SupporterVisibilityStatus): boolean {
-  return status.state !== 'loading' && !status.ad_free;
+  // Indofile Cloud: sponsor content is permanently disabled.
+  void status;
+  return false;
 }
 
 export function sponsorAdCooldownRemaining(
@@ -27,7 +29,9 @@ export function sponsorAdCooldownRemaining(
 }
 
 export function shouldOfferNewSupporterPurchase(status: SupporterVisibilityStatus): boolean {
-  return status.state === 'inactive' && !status.ad_free && !status.recovery_code_saved;
+  // Indofile Cloud: supporter purchase prompts are permanently disabled.
+  void status;
+  return false;
 }
 
 export function announceSupporterValueMoment(moment: SupporterValueMoment): void {
