@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { toast } from 'sonner';
-import { CATEGORIES, CATEGORY_LABEL, type Category } from './config';
+import { type Category } from './config';
+import { CategoryPicker } from './CategoryPicker';
+import { categoryLabel, channelForCategory } from './categories';
 import { formatGb, parseSizeToGb, type UploadRequest } from './api';
 import { usePortal } from './PortalContext';
 import { pickLocalFile, uploadToChannel, type PickedFile } from './transfers';
@@ -28,7 +30,7 @@ export function MemberUploadView({ accountId, runUpload, onAskAdmin }: UploadAct
   const [busy, setBusy] = useState<string | null>(null);
   const [picked, setPicked] = useState<PickedFile | null>(null);
   const [name, setName] = useState('');
-  const [category, setCategory] = useState<Category>('VIVO');
+  const [category, setCategory] = useState<Category>('');
   const [size, setSize] = useState('');
 
   const load = useCallback(async () => {
@@ -61,6 +63,7 @@ export function MemberUploadView({ accountId, runUpload, onAskAdmin }: UploadAct
     event.preventDefault();
     const sizeGb = parseSizeToGb(size);
     if (!picked) { toast.error('Pilih file dari PC terlebih dahulu.'); return; }
+    if (!category) { toast.error('Pilih kategori tujuan terlebih dahulu.'); return; }
     if (!Number.isFinite(sizeGb) || sizeGb <= 0) { toast.error('Ukuran file tidak valid. Contoh: 2.45 GB'); return; }
     setBusy('submit');
     try {
@@ -85,7 +88,7 @@ export function MemberUploadView({ accountId, runUpload, onAskAdmin }: UploadAct
       path = file.path;
       sizeGb = file.sizeGb || sizeGb;
     }
-    const channelId = session?.serverConfig.channels[request.kategori as Category];
+    const channelId = channelForCategory(request.kategori, session?.categories ?? [], session?.serverConfig.channels ?? {});
     if (!channelId) { toast.error('Channel kategori ini belum diatur di server.'); return; }
     setBusy(request.request_id);
     try {
@@ -114,11 +117,7 @@ export function MemberUploadView({ accountId, runUpload, onAskAdmin }: UploadAct
           <label className="block text-xs">Nama File
             <input className={`${inputClass} mt-1`} value={name} onChange={e => setName(e.target.value)} required placeholder="Vivo_Y21_PD2139F_Dump_UFS.rar" />
           </label>
-          <label className="block text-xs">Kategori Channel
-            <select className={`${inputClass} mt-1`} value={category} onChange={e => setCategory(e.target.value as Category)}>
-              {CATEGORIES.map(key => <option key={key} value={key}>{CATEGORY_LABEL[key]}</option>)}
-            </select>
-          </label>
+          <div className="block text-xs"><CategoryPicker categories={session?.categories ?? []} value={category} onChange={setCategory} /></div>
           <label className="block text-xs">Ukuran File
             <input className={`${inputClass} mt-1`} value={size} onChange={e => setSize(e.target.value)} required placeholder="2.45 GB" />
           </label>
@@ -146,7 +145,7 @@ export function MemberUploadView({ accountId, runUpload, onAskAdmin }: UploadAct
             {requests.map(request => (
               <tr key={request.request_id}>
                 <td className={`${td} font-semibold`}>{request.nama_file}</td>
-                <td className={td}>{request.kategori}</td>
+                <td className={td}>{categoryLabel(request.kategori, session?.categories ?? [])}</td>
                 <td className={td}>{formatGb(request.ukuran_gb)}</td>
                 <td className={td}><span className={pillClass(request.status)}>{request.status}</span></td>
                 <td className={`${td} text-right`}>

@@ -1,5 +1,5 @@
 import { invoke } from '@tauri-apps/api/core';
-import { PORTAL_URL, isPortalConfigured, type Category } from './config';
+import { PORTAL_URL, isPortalConfigured } from './config';
 
 export type Role = 'ADMIN' | 'MEMBER';
 
@@ -25,7 +25,17 @@ export interface ServerConfig {
   api_id: string;
   api_hash: string;
   admin_wa: string;
-  channels: Record<Category, string>;
+  channels: Record<string, string>;
+}
+
+export interface CategoryNode {
+  category_id: string;
+  parent_id: string;
+  nama_folder: string;
+  channel_id: string;
+  /** Channel actually used for uploads (own -> parent -> CHANNEL_<BRAND> -> main). */
+  effective_channel_id: string;
+  urutan: number;
 }
 
 export interface CatalogItem {

@@ -1,13 +1,14 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   getMachineHwid, portalPost, PortalApiError,
-  type CatalogItem, type Credentials, type PortalUser, type ServerConfig,
+  type CatalogItem, type CategoryNode, type Credentials, type PortalUser, type ServerConfig,
 } from './api';
 
 export interface PortalSession {
   user: PortalUser;
   serverConfig: ServerConfig;
   catalog: CatalogItem[];
+  categories: CategoryNode[];
 }
 
 export interface RegisterForm {
@@ -48,6 +49,7 @@ interface PortalContextValue {
   call: <T extends object>(action: string, extra?: Record<string, unknown>) => Promise<T>;
   refreshCatalog: (catalog?: CatalogItem[]) => Promise<void>;
   setQuota: (used: number, limit?: number) => void;
+  setCategories: (categories: CategoryNode[]) => void;
 }
 
 const PortalContext = createContext<PortalContextValue | null>(null);
@@ -70,12 +72,12 @@ export function PortalProvider({ children }: { children: ReactNode }) {
   const login = useCallback(async (username: string, password: string) => {
     if (!hwid) throw new PortalApiError('MISSING_HWID', 'HWID perangkat tidak terbaca.');
     const credentials: Credentials = { username: username.trim(), password, hwid };
-    const reply = await portalPost<{ user: PortalUser; server_config: ServerConfig; catalog: CatalogItem[] }>({
+    const reply = await portalPost<{ user: PortalUser; server_config: ServerConfig; catalog: CatalogItem[]; categories: CategoryNode[] }>({
       action: 'login',
       ...credentials,
     });
     credentialsRef.current = credentials;
-    setSession({ user: reply.user, serverConfig: normalizeConfig(reply.server_config), catalog: reply.catalog ?? [] });
+    setSession({ user: reply.user, serverConfig: normalizeConfig(reply.server_config), catalog: reply.catalog ?? [], categories: reply.categories ?? [] });
   }, [hwid]);
 
   const logout = useCallback(() => {
@@ -100,8 +102,8 @@ export function PortalProvider({ children }: { children: ReactNode }) {
       setSession(previous => previous ? { ...previous, catalog } : previous);
       return;
     }
-    const reply = await call<{ user: PortalUser; server_config: ServerConfig; catalog: CatalogItem[] }>('login');
-    setSession({ user: reply.user, serverConfig: normalizeConfig(reply.server_config), catalog: reply.catalog ?? [] });
+    const reply = await call<{ user: PortalUser; server_config: ServerConfig; catalog: CatalogItem[]; categories: CategoryNode[] }>('login');
+    setSession({ user: reply.user, serverConfig: normalizeConfig(reply.server_config), catalog: reply.catalog ?? [], categories: reply.categories ?? [] });
   }, [call]);
 
   const setQuota = useCallback((used: number, limit?: number) => {
@@ -110,9 +112,13 @@ export function PortalProvider({ children }: { children: ReactNode }) {
       : previous);
   }, []);
 
+  const setCategories = useCallback((categories: CategoryNode[]) => {
+    setSession(previous => previous ? { ...previous, categories } : previous);
+  }, []);
+
   const value = useMemo<PortalContextValue>(() => ({
-    hwid, hwidError, session, login, logout, register, call, refreshCatalog, setQuota,
-  }), [hwid, hwidError, session, login, logout, register, call, refreshCatalog, setQuota]);
+    hwid, hwidError, session, login, logout, register, call, refreshCatalog, setQuota, setCategories,
+  }), [hwid, hwidError, session, login, logout, register, call, refreshCatalog, setQuota, setCategories]);
 
   return <PortalContext.Provider value={value}>{children}</PortalContext.Provider>;
 }

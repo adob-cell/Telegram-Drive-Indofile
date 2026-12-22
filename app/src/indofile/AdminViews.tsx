@@ -1,7 +1,9 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { toast } from 'sonner';
-import { CATEGORIES, CATEGORY_LABEL, type Category } from './config';
-import { formatGb, parseSizeToGb, type AdminMember, type UploadRequest } from './api';
+import { type Category } from './config';
+import { formatGb, parseSizeToGb, type AdminMember, type CategoryNode, type UploadRequest } from './api';
+import { CategoryPicker } from './CategoryPicker';
+import { buildCategoryTree, categoryLabel, channelForCategory, type CategoryTreeNode } from './categories';
 import { usePortal } from './PortalContext';
 import { pickLocalFile, uploadToChannel, type PickedFile } from './transfers';
 import { btnGhost, btnGreen, btnPrimary, btnRed, card, inputClass, messageOf, pillClass, td, th } from './ui';
@@ -38,7 +40,7 @@ export function AdminUploadView({ accountId, runUpload }: {
   const { call, session, refreshCatalog } = usePortal();
   const [picked, setPicked] = useState<PickedFile | null>(null);
   const [name, setName] = useState('');
-  const [category, setCategory] = useState<Category>('VIVO');
+  const [category, setCategory] = useState<Category>('');
   const [size, setSize] = useState('');
   const [busy, setBusy] = useState(false);
 
@@ -55,9 +57,10 @@ export function AdminUploadView({ accountId, runUpload }: {
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     const sizeGb = parseSizeToGb(size);
-    const channelId = session?.serverConfig.channels[category];
+    const channelId = channelForCategory(category, session?.categories ?? [], session?.serverConfig.channels ?? {});
     if (!picked) { toast.error('Pilih file dari PC terlebih dahulu.'); return; }
-    if (!channelId) { toast.error(`ID channel ${category} belum diisi di sheet Settings.`); return; }
+    if (!category) { toast.error('Pilih kategori tujuan terlebih dahulu.'); return; }
+    if (!channelId) { toast.error('Kategori ini belum punya channel Telegram. Isi Channel ID di tab Kelola Kategori atau di sheet Settings.'); return; }
     if (!Number.isFinite(sizeGb) || sizeGb <= 0) { toast.error('Ukuran file tidak valid.'); return; }
     setBusy(true);
     try {
@@ -84,11 +87,7 @@ export function AdminUploadView({ accountId, runUpload }: {
       </button>
       <div className="grid gap-3 sm:grid-cols-3">
         <label className="block text-xs">Nama di Katalog<input className={`${inputClass} mt-1`} value={name} onChange={e => setName(e.target.value)} required /></label>
-        <label className="block text-xs">Kategori
-          <select className={`${inputClass} mt-1`} value={category} onChange={e => setCategory(e.target.value as Category)}>
-            {CATEGORIES.map(key => <option key={key} value={key}>{CATEGORY_LABEL[key]}</option>)}
-          </select>
-        </label>
+        <div className="block text-xs"><CategoryPicker categories={session?.categories ?? []} value={category} onChange={setCategory} /></div>
         <label className="block text-xs">Ukuran<input className={`${inputClass} mt-1`} value={size} onChange={e => setSize(e.target.value)} required placeholder="3.20 GB" /></label>
       </div>
       <button type="submit" className={`${btnPrimary} mt-4 w-full py-3`} disabled={busy}>🚀 Upload Langsung &amp; Terbitkan ke Katalog</button>
@@ -101,7 +100,7 @@ export function AdminApprovalView({ requests, loading, reload }: {
   loading: boolean;
   reload: () => Promise<void>;
 }) {
-  const { call } = usePortal();
+  const { call, session } = usePortal();
   const decide = async (requestId: string, approve: boolean) => {
     try {
       await call(approve ? 'admin_approve_upload' : 'admin_reject_upload', { request_id: requestId });
@@ -124,7 +123,7 @@ export function AdminApprovalView({ requests, loading, reload }: {
             <tr key={request.request_id}>
               <td className={td}><b>{request.username}</b><div className="font-mono text-[10px] text-app-text-tertiary">{request.hwid}</div></td>
               <td className={td}><b>{request.nama_file}</b><div className="text-xs text-app-text-secondary">{formatGb(request.ukuran_gb)}</div></td>
-              <td className={td}>{request.kategori}</td>
+              <td className={td}>{categoryLabel(request.kategori, session?.categories ?? [])}</td>
               <td className={td}><span className={pillClass(request.status)}>{request.status}</span></td>
               <td className={`${td} text-right`}>
                 {request.status === 'PENDING' ? (
@@ -202,6 +201,105 @@ export function AdminMembersView({ members, loading, reload }: {
           })}
         </tbody>
       </table>
+    </div>
+  );
+}
+
+export function AdminCategoriesView() {
+  const { call, session, setCategories } = usePortal();
+  const categories = session?.categories ?? [];
+  const tree = buildCategoryTree(categories);
+  const [parentName, setParentName] = useState('');
+  const [parentChannel, setParentChannel] = useState('');
+  const [parentId, setParentId] = useState('');
+  const [childName, setChildName] = useState('');
+  const [childChannel, setChildChannel] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  const create = async (parent: string, name: string, channel: string) => {
+    if (!name.trim()) { toast.error('Nama folder wajib diisi.'); return false; }
+    setBusy(true);
+    try {
+      const reply = await call<{ categories: CategoryNode[] }>('admin_create_category', {
+        parent_id: parent, nama_folder: name.trim(), channel_id: channel.trim(),
+      });
+      setCategories(reply.categories ?? []);
+      toast.success(`Folder "${name.trim()}" berhasil dibuat.`);
+      return true;
+    } catch (error) {
+      toast.error(messageOf(error));
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const remove = async (node: CategoryTreeNode) => {
+    if (!window.confirm(`Hapus kategori "${node.nama_folder}" beserta seluruh sub-foldernya?`)) return;
+    try {
+      const reply = await call<{ categories: CategoryNode[] }>('admin_delete_category', { category_id: node.category_id });
+      setCategories(reply.categories ?? []);
+      toast.success(`Kategori "${node.nama_folder}" dihapus.`);
+    } catch (error) {
+      toast.error(messageOf(error));
+    }
+  };
+
+  const renderTree = (nodes: CategoryTreeNode[], depth: number): ReactNode => nodes.map(node => (
+    <div key={node.category_id}>
+      <div className="flex items-center justify-between gap-3 py-1.5 text-xs" style={{ paddingInlineStart: depth * 16 }}>
+        <span className="truncate">
+          {depth === 0 ? '📁' : '📂'} <b>{node.nama_folder}</b>
+          {node.effective_channel_id
+            ? <span className="ms-2 font-mono text-app-text-tertiary">{node.channel_id ? '' : 'channel warisan: '}{node.effective_channel_id}</span>
+            : <span className="ms-2 text-amber-300">belum ada channel</span>}
+        </span>
+        <button type="button" className={btnRed} disabled={busy} onClick={() => void remove(node)}>Hapus</button>
+      </div>
+      {node.children.length > 0 && renderTree(node.children, depth + 1)}
+    </div>
+  ));
+
+  return (
+    <div className="space-y-4">
+      <form className={`${card} border-violet-400/40`} onSubmit={event => {
+        event.preventDefault();
+        void create('', parentName, parentChannel).then(ok => { if (ok) { setParentName(''); setParentChannel(''); } });
+      }}>
+        <h3 className="text-sm font-bold text-violet-300">📁 Buat Kategori Induk Baru</h3>
+        <p className="mb-3 mt-1 text-xs text-app-text-secondary">Contoh: <b>Android File</b>, <b>Dump</b>, <b>Skematik</b>. Channel opsional; kosongkan agar memakai channel utama.</p>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <label className="block text-xs">Nama Folder<input className={`${inputClass} mt-1`} value={parentName} onChange={e => setParentName(e.target.value)} required /></label>
+          <label className="block text-xs">Channel ID (opsional)<input className={`${inputClass} mt-1`} value={parentChannel} onChange={e => setParentChannel(e.target.value)} placeholder="-1005699934447" /></label>
+        </div>
+        <button type="submit" className={`${btnPrimary} mt-3`} disabled={busy}>Buat Induk</button>
+      </form>
+
+      <form className={card} onSubmit={event => {
+        event.preventDefault();
+        if (!parentId) { toast.error('Pilih kategori induk terlebih dahulu.'); return; }
+        void create(parentId, childName, childChannel).then(ok => { if (ok) { setChildName(''); setChildChannel(''); } });
+      }}>
+        <h3 className="text-sm font-bold">🗂️ Buat Sub-Folder Brand</h3>
+        <p className="mb-3 mt-1 text-xs text-app-text-secondary">Contoh: di bawah <b>Android File</b> tambahkan <b>Oppo</b>, <b>Vivo</b>, <b>Samsung</b>, <b>Xiaomi</b>.</p>
+        <div className="grid gap-3 sm:grid-cols-3">
+          <label className="block text-xs">Induk
+            <select className={`${inputClass} mt-1`} value={parentId} onChange={e => setParentId(e.target.value)}>
+              <option value="">— pilih induk —</option>
+              {tree.map(root => <option key={root.category_id} value={root.category_id}>{root.nama_folder}</option>)}
+            </select>
+          </label>
+          <label className="block text-xs">Nama Sub-Folder<input className={`${inputClass} mt-1`} value={childName} onChange={e => setChildName(e.target.value)} required /></label>
+          <label className="block text-xs">Channel ID (opsional)<input className={`${inputClass} mt-1`} value={childChannel} onChange={e => setChildChannel(e.target.value)} placeholder="kosong = ikut induk" /></label>
+        </div>
+        <button type="submit" className={`${btnPrimary} mt-3`} disabled={busy}>Tambah Sub-Folder</button>
+      </form>
+
+      <div className={`${card} p-5`}>
+        <h3 className="mb-2 text-sm font-bold">Pohon Kategori Saat Ini</h3>
+        {tree.length === 0 && <p className="text-xs text-app-text-secondary">Belum ada kategori. Buat kategori induk di atas.</p>}
+        {renderTree(tree, 0)}
+      </div>
     </div>
   );
 }

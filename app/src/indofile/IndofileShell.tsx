@@ -5,11 +5,11 @@ import { formatGb, normalizeWaNumber, waLink, type CatalogItem } from './api';
 import { usePortal } from './PortalContext';
 import { CatalogView } from './CatalogView';
 import { MemberUploadView } from './MemberUploadView';
-import { AdminApprovalView, AdminMembersView, AdminUploadView, useAdminDashboard } from './AdminViews';
+import { AdminApprovalView, AdminCategoriesView, AdminMembersView, AdminUploadView, useAdminDashboard } from './AdminViews';
 import { downloadToDownloads, useTransferRows } from './transfers';
 import { btnGhost, messageOf } from './ui';
 
-type View = 'CATALOG' | 'MEMBER_UPLOAD' | 'ADMIN_UPLOAD' | 'ADMIN_APPROVAL' | 'ADMIN_MEMBERS';
+type View = 'CATALOG' | 'MEMBER_UPLOAD' | 'ADMIN_UPLOAD' | 'ADMIN_APPROVAL' | 'ADMIN_MEMBERS' | 'ADMIN_CATEGORIES';
 
 interface QuotaReply { quota_used_gb: number; quota_limit_gb: number; reservation_id?: string }
 
@@ -141,6 +141,7 @@ export function IndofileShell({ accountId }: { accountId: string | null }) {
               <div className="mb-1 mt-4 text-[10px] font-bold uppercase tracking-wide text-violet-300">Panel Admin</div>
               <NavButton active={view === 'ADMIN_UPLOAD'} onClick={() => setView('ADMIN_UPLOAD')}>⬆️ Upload Langsung ke Channel</NavButton>
               <NavButton active={view === 'ADMIN_APPROVAL'} onClick={() => setView('ADMIN_APPROVAL')} badge={pendingCount}>⏳ Persetujuan Upload Member</NavButton>
+              <NavButton active={view === 'ADMIN_CATEGORIES'} onClick={() => setView('ADMIN_CATEGORIES')}>📁 Kelola Kategori &amp; Folder</NavButton>
               <NavButton active={view === 'ADMIN_MEMBERS'} onClick={() => setView('ADMIN_MEMBERS')}>👥 Kelola Member &amp; Kuota</NavButton>
               <button type="button" className={`${btnGhost} mt-3 w-full`} onClick={() => setHidden(true)}>Buka Telegram Drive (lanjutan)</button>
             </>
@@ -167,7 +168,7 @@ export function IndofileShell({ accountId }: { accountId: string | null }) {
       <main className="flex min-w-0 flex-1 flex-col">
         <header className="flex items-center justify-between border-b border-app-border bg-app-surface-raised px-6 py-3">
           <div className="text-sm font-semibold">
-            {{ CATALOG: 'Katalog File Server', MEMBER_UPLOAD: 'Ajukan & Upload File', ADMIN_UPLOAD: 'Upload Langsung (Admin)', ADMIN_APPROVAL: 'Persetujuan Upload Member', ADMIN_MEMBERS: 'Kelola Member & Kuota' }[view]}
+            {{ CATALOG: 'Katalog File Server', MEMBER_UPLOAD: 'Ajukan & Upload File', ADMIN_UPLOAD: 'Upload Langsung (Admin)', ADMIN_APPROVAL: 'Persetujuan Upload Member', ADMIN_MEMBERS: 'Kelola Member & Kuota', ADMIN_CATEGORIES: 'Kelola Kategori & Folder' }[view]}
           </div>
           <div className="flex gap-2">
             <button type="button" className={btnGhost} onClick={() => void refreshCatalog().catch(error => toast.error(messageOf(error)))}>Segarkan Katalog</button>
@@ -176,7 +177,7 @@ export function IndofileShell({ accountId }: { accountId: string | null }) {
         </header>
 
         <div className="flex-1 overflow-y-auto p-6">
-          {view === 'CATALOG' && <CatalogView catalog={session.catalog} busyIds={busyIds} onDownload={item => void download(item)} />}
+          {view === 'CATALOG' && <CatalogView catalog={session.catalog} categories={session.categories} busyIds={busyIds} onDownload={item => void download(item)} />}
           {view === 'MEMBER_UPLOAD' && !isAdmin && (
             <MemberUploadView
               accountId={accountId}
@@ -187,6 +188,7 @@ export function IndofileShell({ accountId }: { accountId: string | null }) {
           {view === 'ADMIN_UPLOAD' && isAdmin && <AdminUploadView accountId={accountId} runUpload={runUpload} />}
           {view === 'ADMIN_APPROVAL' && isAdmin && <AdminApprovalView requests={admin.upload_requests} loading={admin.loading} reload={admin.reload} />}
           {view === 'ADMIN_MEMBERS' && isAdmin && <AdminMembersView members={admin.members} loading={admin.loading} reload={admin.reload} />}
+          {view === 'ADMIN_CATEGORIES' && isAdmin && <AdminCategoriesView />}
         </div>
 
         {rows.length > 0 && (

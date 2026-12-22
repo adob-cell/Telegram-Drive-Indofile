@@ -11,10 +11,12 @@ export const PORTAL_URL: string =
 
 export const isPortalConfigured = PORTAL_URL.startsWith('https://script.google.com/');
 
-export const CATEGORIES = ['VIVO', 'OPPO', 'XIAOMI', 'SAMSUNG'] as const;
-export type Category = (typeof CATEGORIES)[number];
+export const LEGACY_CATEGORIES = ['VIVO', 'OPPO', 'XIAOMI', 'SAMSUNG'] as const;
+export type LegacyCategory = (typeof LEGACY_CATEGORIES)[number];
+/** Category ids are dynamic (sheet Categories): either a legacy code or a CAT-* id. */
+export type Category = string;
 
-export const CATEGORY_LABEL: Record<Category, string> = {
+export const CATEGORY_LABEL: Record<LegacyCategory, string> = {
   VIVO: 'Vivo Dump & Firmware',
   OPPO: 'Oppo / Realme Dump',
   XIAOMI: 'Xiaomi Eng / Diag',
