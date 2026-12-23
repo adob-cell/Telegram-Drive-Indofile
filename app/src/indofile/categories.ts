@@ -18,7 +18,7 @@ export function buildCategoryTree(categories: CategoryNode[]): CategoryTreeNode[
   }
   const build = (parentId: string, seen: Set<string>): CategoryTreeNode[] =>
     [...(byParent.get(parentId) ?? [])]
-      .sort((a, b) => a.urutan - b.urutan || a.nama_folder.localeCompare(b.nama_folder))
+      .sort((a, b) => (Number(a.urutan) || 0) - (Number(b.urutan) || 0) || String(a.nama_folder ?? '').localeCompare(String(b.nama_folder ?? '')))
       .filter(category => !seen.has(category.category_id))
       .map(category => {
         seen.add(category.category_id);

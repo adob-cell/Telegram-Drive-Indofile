@@ -6,11 +6,29 @@ import { CategoryPicker } from './CategoryPicker';
 import { buildCategoryTree, categoryLabel, channelForCategory, type CategoryTreeNode } from './categories';
 import { usePortal } from './PortalContext';
 import { pickLocalFile, uploadToChannel, type PickedFile } from './transfers';
-import { btnGhost, btnGreen, btnPrimary, btnRed, card, inputClass, messageOf, pillClass, td, th } from './ui';
+import { btnGhost, btnGreen, btnPrimary, btnRed, card, inputClass, messageOf, pillClass, td, text, th } from './ui';
 
 interface DashboardReply {
   members: AdminMember[];
   upload_requests: UploadRequest[];
+}
+
+const asArray = <T,>(value: unknown): T[] => (Array.isArray(value) ? value.filter(item => item && typeof item === 'object') as T[] : []);
+const num = (value: unknown): number => { const parsed = Number(value); return Number.isFinite(parsed) ? parsed : 0; };
+
+/** The Sheet can hold blank or odd cells; make every field a plain string/number before rendering. */
+function normalizeMember(raw: Partial<Record<keyof AdminMember, unknown>>): AdminMember {
+  return {
+    username: text(raw.username), nama: text(raw.nama), konter: text(raw.konter), whatsapp: text(raw.whatsapp),
+    paket: text(raw.paket), hwid: text(raw.hwid), role: text(raw.role), status: text(raw.status),
+    expired_date: text(raw.expired_date).slice(0, 10), quota_used_gb: num(raw.quota_used_gb), quota_limit_gb: num(raw.quota_limit_gb),
+  };
+}
+function normalizeRequest(raw: Partial<Record<keyof UploadRequest, unknown>>): UploadRequest {
+  return {
+    request_id: text(raw.request_id), tanggal: text(raw.tanggal), nama_file: text(raw.nama_file), kategori: text(raw.kategori),
+    ukuran_gb: num(raw.ukuran_gb), status: text(raw.status), username: text(raw.username), hwid: text(raw.hwid),
+  };
 }
 
 export function useAdminDashboard(enabled: boolean) {
@@ -22,7 +40,10 @@ export function useAdminDashboard(enabled: boolean) {
     setLoading(true);
     try {
       const reply = await call<DashboardReply>('admin_get_dashboard');
-      setData({ members: reply.members ?? [], upload_requests: reply.upload_requests ?? [] });
+      setData({
+        members: asArray<Partial<Record<keyof AdminMember, unknown>>>(reply.members).map(normalizeMember),
+        upload_requests: asArray<Partial<Record<keyof UploadRequest, unknown>>>(reply.upload_requests).map(normalizeRequest),
+      });
     } catch (error) {
       toast.error(messageOf(error));
     } finally {
@@ -170,10 +191,11 @@ export function AdminMembersView({ members, loading, reload }: {
       <table className="w-full min-w-[960px] border-collapse">
         <thead><tr><th className={th}>Member</th><th className={th}>Paket</th><th className={th}>Status</th><th className={th}>Masa Aktif</th><th className={th}>HWID</th><th className={th}>Kuota</th><th className={`${th} text-right`}>Aksi</th></tr></thead>
         <tbody>
-          {members.map(member => {
+          {members.length === 0 && <tr><td className={`${td} text-center text-app-text-secondary`} colSpan={7}>{loading ? 'Memuat…' : 'Belum ada member.'}</td></tr>}
+          {members.map((member, index) => {
             const isAdmin = String(member.role).toUpperCase() === 'ADMIN';
             return (
-              <tr key={member.username}>
+              <tr key={`${member.username}-${index}`}>
                 <td className={td}><b>{member.username}</b><div className="text-xs text-app-text-secondary">{member.nama} · {member.konter}</div></td>
                 <td className={`${td} text-xs`}>{member.paket}</td>
                 <td className={td}><span className={pillClass(member.status)}>{member.status}</span></td>

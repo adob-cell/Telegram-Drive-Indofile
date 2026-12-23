@@ -7,9 +7,14 @@ export const btnRed = 'rounded-lg bg-rose-600 px-3 py-1.5 text-xs font-semibold 
 export const th = 'px-3 py-2 text-left text-[11px] font-semibold uppercase tracking-wide text-app-text-secondary';
 export const td = 'border-t border-app-border px-3 py-3 align-middle text-sm';
 
-export function pillClass(status: string): string {
+/** Safe text for any Sheets value (blank, number, date or object never reaches React as a child). */
+export function text(value: unknown): string {
+  return value === null || value === undefined || typeof value === 'object' ? '' : String(value);
+}
+
+export function pillClass(status: unknown): string {
   const base = 'inline-block rounded px-2 py-0.5 text-[11px] font-semibold ';
-  switch (status.toUpperCase()) {
+  switch (text(status).toUpperCase()) {
     case 'APPROVED': case 'ACTIVE': case 'UPLOADED': return base + 'bg-emerald-500/15 text-emerald-300';
     case 'REJECTED': case 'EXPIRED': case 'BLOCKED': return base + 'bg-rose-500/15 text-rose-300';
     case 'PENDING': return base + 'bg-amber-500/15 text-amber-300';

@@ -7,6 +7,7 @@ import { CatalogView } from './CatalogView';
 import { MemberUploadView } from './MemberUploadView';
 import { AdminApprovalView, AdminCategoriesView, AdminMembersView, AdminUploadView, useAdminDashboard } from './AdminViews';
 import { downloadToDownloads, useTransferRows } from './transfers';
+import { SafeView } from './SafeView';
 import { btnGhost, messageOf } from './ui';
 
 type View = 'CATALOG' | 'MEMBER_UPLOAD' | 'ADMIN_UPLOAD' | 'ADMIN_APPROVAL' | 'ADMIN_MEMBERS' | 'ADMIN_CATEGORIES';
@@ -185,10 +186,10 @@ export function IndofileShell({ accountId }: { accountId: string | null }) {
               onAskAdmin={name => askAdmin(`Halo Admin Indofile Cloud, saya member ${user.username} (HWID: ${user.hwid}) mengajukan izin upload: *${name || 'File Firmware/Dump'}*. Mohon persetujuannya di Panel Admin.`)}
             />
           )}
-          {view === 'ADMIN_UPLOAD' && isAdmin && <AdminUploadView accountId={accountId} runUpload={runUpload} />}
-          {view === 'ADMIN_APPROVAL' && isAdmin && <AdminApprovalView requests={admin.upload_requests} loading={admin.loading} reload={admin.reload} />}
-          {view === 'ADMIN_MEMBERS' && isAdmin && <AdminMembersView members={admin.members} loading={admin.loading} reload={admin.reload} />}
-          {view === 'ADMIN_CATEGORIES' && isAdmin && <AdminCategoriesView />}
+          {view === 'ADMIN_UPLOAD' && isAdmin && <SafeView name="Upload Langsung"><AdminUploadView accountId={accountId} runUpload={runUpload} /></SafeView>}
+          {view === 'ADMIN_APPROVAL' && isAdmin && <SafeView name="Persetujuan Upload"><AdminApprovalView requests={admin.upload_requests} loading={admin.loading} reload={admin.reload} /></SafeView>}
+          {view === 'ADMIN_MEMBERS' && isAdmin && <SafeView name="Kelola Member"><AdminMembersView members={admin.members} loading={admin.loading} reload={admin.reload} /></SafeView>}
+          {view === 'ADMIN_CATEGORIES' && isAdmin && <SafeView name="Kelola Kategori"><AdminCategoriesView /></SafeView>}
         </div>
 
         {rows.length > 0 && (
