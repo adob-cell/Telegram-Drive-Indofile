@@ -14,10 +14,10 @@ pub mod desktop_preferences;
 pub mod desktop_tray;
 #[cfg(not(any(target_os = "android", target_os = "ios")))]
 pub(crate) mod desktop_video_upload;
+mod indofile;
 pub mod installation;
 pub mod linux_startup;
 pub mod models;
-pub mod portal;
 #[cfg(feature = "native-e2e")]
 #[doc(hidden)]
 pub mod native_e2e;
@@ -885,7 +885,7 @@ fn cmd_get_system_diagnostics(app: tauri::AppHandle) -> Result<String, String> {
         let pretty = serde_json::to_string_pretty(&parsed)
             .map_err(|error| format!("Unable to format Android diagnostics: {error}"))?;
         return Ok(format!(
-            "=== Telegram Drive Diagnostics ===\n{pretty}\n=================================="
+            "=== Indofile Cloud Diagnostics ===\n{pretty}\n=================================="
         ));
     }
 
@@ -893,7 +893,7 @@ fn cmd_get_system_diagnostics(app: tauri::AppHandle) -> Result<String, String> {
     {
         let mut lines: Vec<String> = Vec::new();
 
-        lines.push("=== Telegram Drive Diagnostics ===".into());
+        lines.push("=== Indofile Cloud Diagnostics ===".into());
         lines.push(format!("Package: {}", env!("CARGO_PKG_NAME")));
         lines.push(format!("Version: {}", env!("CARGO_PKG_VERSION")));
 
@@ -1167,7 +1167,6 @@ pub fn run() {
 
             app.manage(TelegramState {
                 client: Arc::new(Mutex::new(None)),
-                flood_wait_until_ms: Default::default(),
                 flood_notify: Default::default(),
                 flood_owners: Default::default(),
                 sync_readiness: Default::default(),
@@ -1445,9 +1444,9 @@ pub fn run() {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
-            portal::get_machine_hwid,
-            portal::portal_request,
-            portal::portal_file_size,
+            indofile::get_machine_hwid,
+            indofile::indofile_api,
+            indofile::indofile_file_info,
             file_inventory::cmd_touch_file_inventory,
             workspace::storage::cmd_storage_read,
             workspace::storage::cmd_storage_limits,

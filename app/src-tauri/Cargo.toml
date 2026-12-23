@@ -1,6 +1,6 @@
 [package]
 name = "app"
-version = "4.6.0"
+version = "4.7.1"
 description = "A local-first file workspace for files stored in Telegram, built with Tauri, Rust, and React."
 authors = ["Cameron Amer"]
 license = "GPL-3.0-only"
@@ -67,12 +67,13 @@ tauri-plugin-deep-link = "2"
 tauri-plugin-clipboard-manager = "2"
 rand = "0.9"
 sha2 = "0.10"
-machine-uid = "0.5"
 minisign-verify = "0.2.5"
 bcrypt = "0.16"
 constant_time_eq = "0.3"
 notify-debouncer-full = "0.5"
 uuid = { version = "1", features = ["v4"] }
+# Indofile Cloud: ID mesin untuk penguncian HWID
+machine-uid = "0.5"
 
 # Crypto: AEAD, KDF, secret zeroization
 chacha20poly1305 = "0.10"

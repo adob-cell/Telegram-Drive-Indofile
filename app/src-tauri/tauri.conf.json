@@ -5,15 +5,12 @@
       "open": "(?:https?://[^\\s]+|mailto:[^\\s]+)"
     },
     "updater": {
-      "endpoints": [
-        "https://github.com/caamer20/Telegram-Drive/releases/latest/download/latest.json",
-        "https://telegram-drive.com/updates/latest.json"
-      ],
+      "endpoints": [],
       "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDUwN0I3MDBFMzQ5Nzk2M0MKUldROGxwYzBEbkI3VUwwOE13MURPOUtGWWVNTGNkaFZ3WEg0MHFoR0JMSlVjNXBwYksxWEhNMkoK"
     }
   },
   "productName": "Indofile Cloud",
-  "version": "4.6.0",
+  "version": "4.7.1",
   "identifier": "com.adobcell.indofilecloud",
   "build": {
     "beforeDevCommand": "npm run dev",
