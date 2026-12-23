@@ -1,41 +1,47 @@
-import type { CategoryNode } from './api';
-import { buildCategoryTree } from './categories';
-import { CATEGORY_LABEL, LEGACY_CATEGORIES } from './config';
-import { inputClass } from './ui';
+import { useEffect, useState } from "react";
+import { childrenOf, parentsOf } from "./categories";
+import type { CategoryNode } from "./types";
 
-/**
- * Two-step category choice: pick the parent folder, then (optionally) a sub-folder brand.
- * Choosing the parent alone stores the parent's own id.
- */
-export function CategoryPicker({ categories, value, onChange }: {
+interface Props {
   categories: CategoryNode[];
+  /** category_id tujuan (sub-folder, atau induk tanpa sub-folder). Kosong = belum dipilih. */
   value: string;
-  onChange: (id: string) => void;
-}) {
-  const tree = buildCategoryTree(categories);
-  const rootId = value ? (categories.find(category => category.category_id === value)?.parent_id || value) : '';
-  const rootNode = tree.find(root => root.category_id === rootId);
-  const children = rootNode?.children ?? [];
+  onChange: (categoryId: string) => void;
+}
+
+/** Dua pilihan bertingkat: Kategori Induk -> Sub-folder Brand. */
+export function CategoryPicker({ categories, value, onChange }: Props) {
+  const selected = categories.find(c => c.category_id === value);
+  // Induk disimpan lokal: setelah memilih induk, tujuan belum final sampai sub-folder dipilih.
+  const [parentId, setParentId] = useState(selected ? selected.parent_id || selected.category_id : "");
+  useEffect(() => {
+    if (selected) setParentId(selected.parent_id || selected.category_id);
+  }, [selected]);
+  const subs = parentId ? childrenOf(categories, parentId) : [];
+
+  const pickParent = (id: string) => {
+    setParentId(id);
+    onChange(id && !childrenOf(categories, id).length ? id : "");
+  };
 
   return (
-    <div className="space-y-2">
-      <label className="block text-xs">Kategori Induk
-        <select className={`${inputClass} mt-1`} value={rootId} onChange={event => onChange(event.target.value)}>
-          <option value="">— pilih kategori —</option>
-          {tree.map(root => <option key={root.category_id} value={root.category_id}>{root.nama_folder}</option>)}
-          <optgroup label="Kode lama">
-            {LEGACY_CATEGORIES.map(key => <option key={key} value={key}>{CATEGORY_LABEL[key]}</option>)}
-          </optgroup>
+    <>
+      <label>
+        Kategori induk
+        <select value={parentId} onChange={e => pickParent(e.target.value)}>
+          <option value="">— pilih —</option>
+          {parentsOf(categories).map(c => <option key={c.category_id} value={c.category_id}>{c.nama_folder}</option>)}
         </select>
       </label>
-      {rootNode && children.length > 0 && (
-        <label className="block text-xs">Sub-Folder Brand
-          <select className={`${inputClass} mt-1`} value={value} onChange={event => onChange(event.target.value)}>
-            <option value={rootNode.category_id}>(langsung di {rootNode.nama_folder})</option>
-            {children.map(child => <option key={child.category_id} value={child.category_id}>{child.nama_folder}</option>)}
+      {subs.length > 0 && (
+        <label>
+          Sub-folder
+          <select value={selected?.parent_id ? value : ""} onChange={e => onChange(e.target.value)}>
+            <option value="">— pilih sub-folder —</option>
+            {subs.map(c => <option key={c.category_id} value={c.category_id}>{c.nama_folder}</option>)}
           </select>
         </label>
       )}
-    </div>
+    </>
   );
 }
